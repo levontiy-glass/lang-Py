@@ -1,15 +1,25 @@
+from main import gen_bin_tree
 import unittest
-from main import add
 
-
-class AddTestCase(unittest.TestCase):
-    def test1(self):
-        self.assertEqual(add([2, 7, 11, 15], 9), [0, 1])
-    def test2(self):
-        self.assertEqual(add([3, 2, 4], 6), [1, 2])
-    def test3(self):
-        self.assertEqual(add([3, 3], 6), [0, 1])
-
-
-if __name__ == '__main__':
-    unittest.main()
+class TestGenBinTree(unittest.TestCase):
+    def test_default_parameters(self):
+        result = gen_bin_tree(height=1, root=2)
+        self.assertEqual(result["value"], 2)
+        self.assertEqual(result["left"]["value"], 6)
+        self.assertEqual(result["right"]["value"], 6)
+    def test_custom_functions_and_height(self):
+        result = gen_bin_tree(
+            height=2, 
+            root=10, 
+            left_leaf=lambda x: x + 1, 
+            right_leaf=lambda x: x - 1
+        )
+        self.assertEqual(result["value"], 10)
+        self.assertEqual(result["left"]["value"], 11)
+        self.assertEqual(result["left"]["left"]["value"], 12)
+        self.assertEqual(result["right"]["value"], 9)
+        self.assertEqual(result["right"]["right"]["value"], 8)
+    def test_zero_height(self):
+        result = gen_bin_tree(height=0, root=5)
+        self.assertEqual(result, {"value": 5, "left": {}, "right": {}})
+unittest.main(argv=[''], verbosity=2, exit=False)

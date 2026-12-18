@@ -1,37 +1,66 @@
 import unittest
-from main import gen_bin_tree
+from main import (
+    gen_bin_tree_recursive,
+    gen_bin_tree_recursive_memo,
+    gen_bin_tree_iterative_memo,
+    gen_bin_tree_recursive_lru,
+    memoize,
+    V13_ROOT, V13_LEFT, V13_RIGHT
+)
 
-class TestGenBinTree(unittest.TestCase):
-    
-    def test_default_parameters(self):
-        result = gen_bin_tree(height=1, root=2)
-        self.assertEqual(result["value"], 2)
-        self.assertEqual(result["left"]["value"], 6) 
-        self.assertEqual(result["right"]["value"], 6)
+class TestBinTreeMemoization(unittest.TestCase):
 
-    def test_custom_functions_and_height(self):
-        result = gen_bin_tree(
-            height=2, 
-            root=10, 
-            left_leaf=lambda x: x + 1, 
-            right_leaf=lambda x: x - 1
-        )
-        self.assertEqual(result["value"], 10)
-        self.assertEqual(result["left"]["value"], 11)
-        self.assertEqual(result["left"]["left"]["value"], 12)
-        self.assertEqual(result["right"]["value"], 9)
-        self.assertEqual(result["right"]["right"]["value"], 8)
+    def test_memoized_equals_non_memoized(self):
+        """Мемоизованные версии строят то же дерево, что и немемоизованные."""
+        h, root = 4, 5
+        l_func = lambda x: x * 2
+        r_func = lambda x: x + 3
 
-    def test_zero_height(self):
-        result = gen_bin_tree(height=0, root=5)
-        self.assertEqual(result, {"value": 5, "left": {}, "right": {}})
+        expected = gen_bin_tree_recursive(h, root, l_func, r_func)
+        
+        res_rec_memo = gen_bin_tree_recursive_memo(h, root, l_func, r_func)
+        res_iter_memo = gen_bin_tree_iterative_memo(h, root, l_func, r_func)
+        res_lru = gen_bin_tree_recursive_lru(h, root, l_func, r_func)
 
-    def test_no_trailing_spaces_in_keys(self):
-        result = gen_bin_tree(height=1, root=1)
-        self.assertIn("value", result)
-        self.assertIn("left", result)
-        self.assertIn("right", result)
-        self.assertNotIn("value ", result) 
+        self.assertEqual(expected, res_rec_memo)
+        self.assertEqual(expected, res_iter_memo)
+        self.assertEqual(expected, res_lru)
+
+    def test_memoize_decorator_hits_and_misses(self):
+        """Декоратор memoize действительно не вызывает функцию повторно для тех же аргументов."""
+        call_count = 0
+        
+        @memoize
+        def dummy_func(x):
+            nonlocal call_count
+            call_count += 1
+            return x * 2
+
+        dummy_func(5)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(dummy_func.cache_info(), "hits=0, misses=1, size=1")
+        dummy_func(5)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(dummy_func.cache_info(), "hits=1, misses=1, size=1")
+        
+        dummy_func.cache_clear()
+        self.assertEqual(dummy_func.cache_info(), "hits=0, misses=0, size=0")
+
+    def test_shared_nodes_in_memoized_tree(self):
+        tree = gen_bin_tree_recursive_memo(height=3, root=V13_ROOT, left_leaf=V13_LEFT, right_leaf=V13_RIGHT)
+        
+        left_right_node = tree["left"]["right"]
+        right_left_node = tree["right"]["left"]
+        
+        self.assertIs(left_right_node, right_left_node)
+        
+        left_right_node["value"] = 999
+        self.assertEqual(right_left_node["value"], 999)
+
+    def test_memoize_preserves_metadata(self):
+        """Декоратор memoize сохраняет __name__ и __doc__ исходной функции."""
+        self.assertEqual(gen_bin_tree_recursive_memo.__name__, "gen_bin_tree_recursive_memo")
+        self.assertIn("Рекурсивная генерация дерева с кэшированием", gen_bin_tree_recursive_memo.__doc__)
 
 if __name__ == "__main__":
     unittest.main(argv=[''], verbosity=2, exit=False)

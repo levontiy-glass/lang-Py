@@ -1,6 +1,7 @@
 from typing import Callable, Any, Dict
+from collections import deque
 
-# Вар. 2
+# Вариант 2
 left_leaf_default: Callable[[Any], Any] = lambda x: x * 3
 right_leaf_default: Callable[[Any], Any] = lambda x: x + 4
 
@@ -11,7 +12,7 @@ def gen_bin_tree(
     right_leaf: Callable[[Any], Any] = right_leaf_default
 ) -> Dict[str, Any]:
     """
-    Рекурсивно генерирует бинарное дерево в виде вложенного словаря.
+    Нерекурсивно генерирует бинарное дерево в виде вложенного словаря.
 
     Параметры:
         height (int): глубина дерева (по умолчанию 6).
@@ -22,21 +23,24 @@ def gen_bin_tree(
     Возвращает:
         Dict[str, Any]: словарь с ключами 'value', 'left' и 'right'.
     """
-    if height == 0:
-        return {"value": root, "left": {}, "right": {}}
+    tree = {"value": root, "left": {}, "right": {}}
     
-    return {
-        "value": root,
-        "left": gen_bin_tree(
-            height=height - 1, 
-            root=left_leaf(root), 
-            left_leaf=left_leaf, 
-            right_leaf=right_leaf
-        ),
-        "right": gen_bin_tree(
-            height=height - 1, 
-            root=right_leaf(root), 
-            left_leaf=left_leaf, 
-            right_leaf=right_leaf
-        )
-    }
+    if height == 0:
+        return tree
+    current_level = deque([tree])
+    
+    for _ in range(height):
+        level_size = len(current_level)
+        for _ in range(level_size):
+            node = current_level.popleft()
+            
+            l_val = left_leaf(node["value"])
+            r_val = right_leaf(node["value"])
+            
+            node["left"] = {"value": l_val, "left": {}, "right": {}}
+            node["right"] = {"value": r_val, "left": {}, "right": {}}
+            
+            current_level.append(node["left"])
+            current_level.append(node["right"])
+            
+    return tree
